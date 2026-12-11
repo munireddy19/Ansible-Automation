@@ -1,0 +1,31 @@
+---
+- name: Uninstall Apache Web Application
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Stop Apache service
+      service:
+        name: apache2
+        state: stopped
+        enabled: false
+
+    - name: Remove Apache web files
+      file:
+        path: /var/www/html
+        state: absent
+
+    - name: Uninstall Apache package
+      apt:
+        name: apache2
+        state: absent
+        purge: yes
+        autoremove: yes
+
+    - name: Recreate empty document root
+      file:
+        path: /var/www/html
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'

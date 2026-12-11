@@ -1,0 +1,27 @@
+---
+- name: Uninstall NGINX Web Application
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Stop NGINX service
+      service:
+        name: nginx
+        state: stopped
+        enabled: false
+
+    - name: Remove NGINX application files and site configuration
+      file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/www/nginx_app
+        - /etc/nginx/sites-enabled/nginx_app
+        - /etc/nginx/sites-available/nginx_app
+
+    - name: Uninstall NGINX package
+      apt:
+        name: nginx
+        state: absent
+        purge: yes
+        autoremove: yes

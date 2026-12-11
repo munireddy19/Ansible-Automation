@@ -1,0 +1,72 @@
+---
+- name: Deploy Application on Nginx Server (Port 100)
+  hosts: webservers
+  become: yes
+  vars:
+    nginx_port: 100
+    app_dir: /var/www/nginx_app
+    website_src: website/
+    nginx_conf_path: /etc/nginx/sites-available/nginx_app
+
+  tasks:
+    - name: Ensure Nginx is installed
+      apt:
+        name: nginx
+        state: present
+        update_cache: yes
+
+    - name: Create application root directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: '0755'
+
+    - name: Copy all website files to Nginx document root
+      copy:
+        src: "{{ website_src }}"
+        dest: "{{ app_dir }}/"
+        owner: www-data
+        group: www-data
+        mode: '0644'
+
+    - name: Create custom Nginx site configuration
+      copy:
+        dest: "{{ nginx_conf_path }}"
+        content: |
+          server {
+              listen {{ nginx_port }};
+              server_name localhost;
+
+              root {{ app_dir }};
+              index index.html;
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+
+    - name: Enable custom site
+      file:
+        src: "{{ nginx_conf_path }}"
+        dest: /etc/nginx/sites-enabled/nginx_app
+        state: link
+        force: yes
+
+    - name: Remove default site if exists
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+
+    - name: Allow the Nginx port through UFW (if applicable)
+      ufw:
+        rule: allow
+        port: "{{ nginx_port }}"
+        proto: tcp
+      ignore_errors: yes
+
+    - name: Restart Nginx to apply changes
+      service:
+        name: nginx
+        state: restarted
